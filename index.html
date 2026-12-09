@@ -229,11 +229,11 @@ function tick() {
 }
 tick();
 
-// ---- Title: polished steel. A lamp sweeps across (bevel glints + edge highlight follow it), then a star glints on the K with a cling ----
+// ---- Title: polished steel. A lamp sweeps across (bevel glints + edge highlight follow it), then a tiny star glints on the K ----
 const svg = el('logo'), face = svg.querySelector('.face'), star = el('star');
 const lamp = el('lamp'), edgeG = el('edgeSweep');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let box, starAt = { x: 0, y: 0 }, t0 = performance.now() + 1100, lastCycle = -1;
+let box, starAt = { x: 0, y: 0 }, t0 = performance.now() + 1100;
 const PERIOD = 7000, SWEEP = 1600, BACK = 1800;
 let lastX = null;
 
@@ -271,47 +271,24 @@ function frame(now) {
       const sc = sp < 0.3 ? sp / 0.3 * 1.25 : 1.25 * (1 - (sp - 0.3) / 0.7);
       star.style.opacity = Math.min(1, sc * 1.4);
       star.setAttribute('transform', `translate(${starAt.x} ${starAt.y}) rotate(${sp * 90}) scale(${Math.max(sc * 0.45, 0.001)})`);
-      if (cycle !== lastCycle) { lastCycle = cycle; cling(); }
     } else star.style.opacity = 0;
   }
   requestAnimationFrame(frame);
 }
-el('title').addEventListener('click', () => { t0 = performance.now(); lastCycle = -1; });   // click the title: shine again
+el('title').addEventListener('click', () => { t0 = performance.now(); });   // click the title: shine again
 
-// ---- Sound: the play button starts the trailer music (the background video) and the star's cling ----
+// ---- Sound: the play button starts the trailer music (the background video) ----
 // Browsers only allow sound after a click, so everything starts muted.
 const vid = el('vid'), btn = el('play');
 if (still) { vid.removeAttribute('autoplay'); vid.pause(); }
 vid.volume = 0.85;
-let ac = null, soundOn = false;
+let soundOn = false;
 function setSound(on) {
   soundOn = on;
-  if (on && !ac) {
-    ac = new AudioContext();
-    const fb = ac.createGain(), dl = ac.createDelay(), lp = ac.createBiquadFilter();
-    ac.out = ac.createGain(); ac.out.gain.value = 0.22;
-    dl.delayTime.value = 0.14; fb.gain.value = 0.32; lp.type = 'lowpass'; lp.frequency.value = 6000;
-    ac.out.connect(ac.destination); ac.out.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(ac.destination);
-  }
-  if (ac) ac[on ? 'resume' : 'suspend']();
   vid.muted = !on;
   if (on) vid.play().catch(() => {});
   btn.setAttribute('aria-pressed', on);
   el('playLabel').textContent = on ? 'Sound on' : 'Play sound';
-}
-function strike(f, at, amp) {
-  [[1, 1], [2.01, .45], [3.02, .22], [4.17, .16], [5.43, .08]].forEach(([r, a], i) => {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.frequency.value = f * r; o.type = 'sine';
-    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(amp * a, at + 0.004);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + 1.7 / (1 + i * 0.7));
-    o.connect(g); g.connect(ac.out); o.start(at); o.stop(at + 1.8);
-  });
-}
-function cling() {   // a small synthesized bell, two quick strikes ("ti-ling")
-  if (!soundOn || !ac) return;
-  const t = ac.currentTime + 0.01;
-  strike(1568, t, 0.5); strike(2637, t + 0.085, 0.38);
 }
 btn.addEventListener('click', () => setSound(!soundOn));
 </script>
